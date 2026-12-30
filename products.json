@@ -91,7 +91,7 @@
       "image": "images/7.jpg",
       "description": "",
       "sizes": [],
-      "sold": true,
+      "sold": false,
       "images": [
         "images/7.jpg",
         "images/7-a.jpg",
