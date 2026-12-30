@@ -36,7 +36,7 @@ button:disabled{opacity:.55;cursor:wait}
 </style>
 </head>
 <body>
-<h1>لباس‌های جدید <span style="font-size:12px;background:#14532d;color:#fff;padding:2px 10px;border-radius:99px;vertical-align:middle">نسخه مدیریت ۲</span></h1>
+<h1>لباس‌های جدید <span style="font-size:12px;background:#14532d;color:#fff;padding:2px 10px;border-radius:99px;vertical-align:middle">نسخه مدیریت ۳</span></h1>
 <div id="statusbar" style="position:sticky;top:0;z-index:50;background:#fff8e1;border-bottom:1px solid #f0d48a;padding:10px 16px;font-weight:700">آماده</div>
 
 <div class="token">
@@ -76,13 +76,16 @@ async function fetchTimeout(url,opt={},ms=30000){
  catch(e){if(e.name==='AbortError')throw new Error('درخواست بیش از '+(ms/1000)+' ثانیه طول کشید (اینترنت یا گیت‌هاب کند بود).');throw e}
  finally{clearTimeout(t)}
 }
-async function api(path,opt={}){const r=await fetchTimeout('https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+path,opt);
- if(!r.ok){const t=(await r.text()).slice(0,200);msg('خطای گیت‌هاب: HTTP '+r.status+' '+t);throw new Error('HTTP '+r.status+' '+t)}return r.json()}
+async function api(path,opt={}){const r=await fetchTimeout('https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+path,{cache:'no-store',...opt});
+ if(!r.ok){await r.text().catch(()=> '');const e=new Error(r.status===401||r.status===403?'توکن قبول نشد؛ توکن رو چک کن.':r.status===404?'گیت‌هاب این فایل/ریپو رو پیدا نکرد؛ انتخاب ریپو برای توکن رو چک کن.':'گیت‌هاب جواب نداد (خطای '+r.status+').');e.status=r.status;throw e}return r.json()}
+async function fetchLatest(){
+ const f=await api('products.json?ref='+BRANCH+'&t='+Date.now(),{headers:headers()});
+ return{sha:f.sha,products:JSON.parse(b64decode(f.content)).products||[]};
+}
 async function load(){
  try{
   if(token()){
-   const f=await api('products.json?ref='+BRANCH,{headers:headers()});
-   sha=f.sha;products=JSON.parse(b64decode(f.content)).products||[];
+   const latest=await fetchLatest();sha=latest.sha;products=latest.products;
   }else{
    const r=await fetchTimeout('products.json?v='+Date.now());products=(await r.json()).products||[];
    msg('برای ذخیره کردن، اول توکن رو وارد کن.');
@@ -173,13 +176,32 @@ async function uploadPhoto(file,status){
  await api(path,{method:'PUT',headers:headers(),body:JSON.stringify({message:'upload '+path,content:btoa(bin),branch:BRANCH})});
  return path;
 }
-async function publish(){return withTimeout(publishInner(),25000,'ذخیره بیش از ۲۵ ثانیه طول کشید.')}
-async function publishInner(){
- try{const f=await api('products.json?ref='+BRANCH,{headers:headers()});sha=f.sha}catch(e){sha=null}
- const body={message:'update products',content:b64encode(JSON.stringify({products},null,2)),branch:BRANCH};
- if(sha)body.sha=sha;
- const r=await api('products.json',{method:'PUT',headers:headers(),body:JSON.stringify(body)});
- sha=r.content.sha;
+// mutator(latestProducts) تغییر موردنظر رو روی آخرین نسخهٔ گیت‌هاب اعمال می‌کنه و لیست جدید رو برمی‌گردونه.
+// اگه بین بارگذاری صفحه و ثبت، products.json عوض شده باشه (409)، آخرین نسخه گرفته و تغییر دوباره روش اعمال می‌شه.
+async function publish(mutator){
+ let lastErr=null;
+ for(let attempt=0;attempt<3;attempt++){
+  const latest=await fetchLatest();
+  const next=mutator(JSON.parse(JSON.stringify(latest.products)));
+  const body={message:'update products',content:b64encode(JSON.stringify({products:next},null,2)),branch:BRANCH,sha:latest.sha};
+  try{
+   const r=await api('products.json',{method:'PUT',headers:headers(),body:JSON.stringify(body)});
+   sha=r.content.sha;products=next;return next;
+  }catch(e){
+   lastErr=e;
+   if(e.status!==409)throw e;
+   msg('لیست فروشگاه تازه شده؛ دارم تغییرت رو روی نسخهٔ جدید اعمال می‌کنم…');
+  }
+ }
+ throw new Error('فروشگاه هم‌زمان در حال تغییر بود و ثبت انجام نشد. یک بار دیگه «ثبت» رو بزن.');
+}
+function snapshotInputs(){
+ const snap={};
+ products.forEach((p,i)=>{if($('name'+i))snap[p.id]={name:$('name'+i).value,price:$('price'+i).value}});
+ return snap;
+}
+function restoreInputs(snap){
+ products.forEach((p,i)=>{const v=snap[p.id];if(v&&$('name'+i)){$('name'+i).value=v.name;$('price'+i).value=v.price}});
 }
 function needToken(){if(!token()){msg('اول توکن گیت‌هاب رو وارد کن.');$('tokenBox').open=true;window.scrollTo(0,0);return true}return false}
 async function save(i){
@@ -190,7 +212,7 @@ async function save(i){
  const btn=$('saveBtn'+i);
  const status=t=>{msg(t);if(btn)btn.textContent=t};
  if(btn)btn.disabled=true;
- const watchdog=setTimeout(()=>{msg('ثبت بیش از ۲۵ ثانیه طول کشید و متوقف شد ⚠️ اینترنت رو چک کن و دوباره «ثبت» رو بزن. اگه باز شد، «تست توکن» رو بزن.');const b=$('saveBtn'+i);if(b){b.disabled=false;b.textContent='ثبت'}},25000);
+ const watchdog=setTimeout(()=>{msg('ثبت خیلی طول کشید ⚠️ اینترنت رو چک کن و دوباره «ثبت» رو بزن. اگه باز شد، «تست توکن» رو بزن.');const b=$('saveBtn'+i);if(b){b.disabled=false;b.textContent='ثبت'}},60000);
  try{
   status('در حال ثبت…');
   let image=i<0?'':products[i].image;
@@ -199,17 +221,27 @@ async function save(i){
    image=uploaded[i];
   }
   status('در حال ذخیره…');
+  const snap=snapshotInputs();
   if(i<0){
-   const dup=products.findIndex(x=>x.image===image);
-   if(dup>=0)products[dup]={...products[dup],name,price,sold:newSold};
-   else products.unshift({id:'p'+Date.now(),name,price,image,description:'',sizes:[],sold:newSold});
+   const newProduct={id:'p'+Date.now(),name,price,image,description:'',sizes:[],sold:newSold};
+   await publish(latest=>{
+    const dup=latest.findIndex(x=>x.id===newProduct.id||x.image===image);
+    if(dup>=0)latest[dup]={...latest[dup],name,price,sold:newSold};
+    else latest.unshift(newProduct);
+    return latest;
+   });
   }else{
-   products[i]={...products[i],name,price,image};
+   const id=products[i].id,hasNewImage=!!pending[i];
+   await publish(latest=>{
+    const j=latest.findIndex(x=>x.id===id);
+    if(j<0)throw new Error('این محصول دیگه توی فروشگاه نیست؛ صفحه رو رفرش کن.');
+    latest[j]={...latest[j],name,price,...(hasNewImage?{image}:{})};
+    return latest;
+   });
   }
-  await publish();
   delete pending[i];delete previews[i];delete uploaded[i];
   if(i<0){newSold=false;newPreview='';window._newName='';window._newPrice=''}
-  render();msg('ثبت شد ✅ چند دقیقه دیگه توی فروشگاه دیده می‌شه.');
+  render();restoreInputs(snap);msg('ثبت شد ✅ چند دقیقه دیگه توی فروشگاه دیده می‌شه.');
  }catch(e){msg('خطا در ثبت: '+e.message+'\nدوباره «ثبت» رو بزن.')}
  finally{clearTimeout(watchdog);const b=$('saveBtn'+i);if(b){b.disabled=false;b.textContent='ثبت'}}
 }
@@ -217,17 +249,30 @@ async function toggleSold(i){
  keepInputs();
  if(i<0){newSold=!newSold;render();return}
  if(needToken())return;
- products[i].sold=!products[i].sold;render();
- try{msg('در حال ذخیره…');await publish();
-  msg(products[i].sold?'فروخته شد ✅ واترمارک روی عکس اومد.':'واترمارک فروخته شد برداشته شد ✅');
- }catch(e){products[i].sold=!products[i].sold;render();msg('خطا: '+e.message)}
+ const id=products[i].id,target=!products[i].sold;
+ const snap=snapshotInputs();
+ products[i].sold=target;render();restoreInputs(snap);
+ try{msg('در حال ذخیره…');
+  await publish(latest=>{
+   const j=latest.findIndex(x=>x.id===id);
+   if(j<0)throw new Error('این محصول دیگه توی فروشگاه نیست؛ صفحه رو رفرش کن.');
+   latest[j]={...latest[j],sold:target};
+   return latest;
+  });
+  render();restoreInputs(snap);
+  msg(target?'فروخته شد ✅ واترمارک روی عکس اومد.':'واترمارک فروخته شد برداشته شد ✅');
+ }catch(e){const j=products.findIndex(x=>x.id===id);if(j>=0)products[j].sold=!target;render();restoreInputs(snap);msg('خطا: '+e.message)}
 }
 async function del(i){
  if(needToken())return;
  if(!confirm('این محصول حذف بشه؟'))return;
- const removed=products.splice(i,1)[0];render();
- try{await publish();msg('حذف شد ✅')}
- catch(e){products.splice(i,0,removed);render();msg('خطا در حذف: '+e.message)}
+ const id=products[i].id,removed=products[i];
+ const snap=snapshotInputs();
+ products.splice(i,1);render();restoreInputs(snap);
+ try{
+  await publish(latest=>latest.filter(x=>x.id!==id));
+  render();restoreInputs(snap);msg('حذف شد ✅');
+ }catch(e){if(!products.some(x=>x.id===id))products.splice(Math.min(i,products.length),0,removed);render();restoreInputs(snap);msg('خطا در حذف: '+e.message)}
 }
 load();
 </script>

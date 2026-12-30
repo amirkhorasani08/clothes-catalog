@@ -18,6 +18,9 @@ h1{font-size:22px;margin:20px 16px 6px}
 .modal.open{display:flex}.box{background:#fff;border-radius:18px;max-width:480px;width:100%;max-height:92vh;overflow:auto;padding:14px}
 .box img{width:100%;border-radius:14px;display:block}.box .imgwrap{border-radius:14px}.close{float:left;border:0;background:#f2f2f2;border-radius:50%;width:36px;height:36px;font-size:18px;cursor:pointer}
 .chip{display:inline-block;border:1px solid #ddd;border-radius:999px;padding:4px 12px;margin:3px}
+.thumbs{display:flex;gap:8px;margin-top:10px}.thumbs img{width:72px;height:72px;object-fit:cover;border-radius:10px;cursor:pointer;border:3px solid transparent;opacity:.75}.thumbs img.active{border-color:#222;opacity:1}
+.navbtn{position:absolute;top:50%;transform:translateY(-50%);border:0;background:rgba(255,255,255,.9);border-radius:50%;width:40px;height:40px;font-size:24px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:2}.navprev{right:8px}.navnext{left:8px}
+.dots{text-align:center;margin-top:6px;color:#999;font-size:12px;letter-spacing:3px}.dots b{color:#222}
 .empty{text-align:center;color:#888;padding:40px}
 </style>
 </head>
@@ -30,14 +33,25 @@ h1{font-size:22px;margin:20px 16px 6px}
 <script>
 let products=[];
 const fmt=n=>Number(n||0).toLocaleString('fa-IR')+' تومان';
-fetch('products.json?v='+Date.now()).then(r=>r.json()).then(d=>{
+fetch('products.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{
   products=d.products||[];
   document.getElementById('grid').innerHTML=products.length?products.map((p,i)=>
    `<div class="card" onclick="openModal(${i})"><div class="imgwrap"><img src="${p.image}" alt="${p.name}" loading="lazy">${p.sold?'<div class="soldmark"><span>فروخته شد</span></div>':''}</div><div class="name">${p.name}</div><div class="price">${fmt(p.price)}</div></div>`).join('')
    :'<div class="empty">فعلاً لباسی نیست.</div>';
 }).catch(()=>document.getElementById('grid').innerHTML='<div class="empty">خطا در بارگذاری.</div>');
+let curImgs=[],curIdx=0,curSold=false;
+function renderGallery(){
+ document.getElementById('mainimg').src=curImgs[curIdx];
+ document.querySelectorAll('.thumbs img').forEach((t,j)=>t.classList.toggle('active',j===curIdx));
+ document.getElementById('dots').innerHTML=curImgs.map((_,j)=>j===curIdx?'<b>●</b>':'●').join('');
+}
+function goImg(d){curIdx=(curIdx+d+curImgs.length)%curImgs.length;renderGallery()}
+function setImg(j){curIdx=j;renderGallery()}
 function openModal(i){const p=products[i];
- document.getElementById('detail').innerHTML=`<div class="imgwrap"><img src="${p.image}">${p.sold?'<div class="soldmark"><span>فروخته شد</span></div>':''}</div><h2>${p.name}</h2><p class="price">${fmt(p.price)}</p><p>${p.description||''}</p><div>${(p.sizes||[]).map(s=>`<span class="chip">${s}</span>`).join('')}</div>`;
+ curImgs=(p.images&&p.images.length)?p.images:[p.image];curIdx=0;curSold=!!p.sold;
+ const multi=curImgs.length>1;
+ document.getElementById('detail').innerHTML=`<div class="imgwrap"><img id="mainimg" src="${curImgs[0]}">${multi?'<button class="navbtn navprev" onclick="goImg(-1)">›</button><button class="navbtn navnext" onclick="goImg(1)">‹</button>':''}${p.sold?'<div class="soldmark"><span>فروخته شد</span></div>':''}</div>${multi?`<div class="dots" id="dots"></div><div class="thumbs">${curImgs.map((src,j)=>`<img src="${src}" onclick="setImg(${j})" alt="">`).join('')}</div>`:''}<h2>${p.name}</h2><p class="price">${fmt(p.price)}</p><p>${p.description||''}</p><div>${(p.sizes||[]).map(s=>`<span class="chip">${s}</span>`).join('')}</div>`;
+ if(multi)renderGallery();
  document.getElementById('modal').classList.add('open');}
 function closeModal(){document.getElementById('modal').classList.remove('open')}
 </script>
