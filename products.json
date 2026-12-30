@@ -7,7 +7,7 @@
       "image": "images/1.jpg",
       "description": "",
       "sizes": [],
-      "sold": false
+      "sold": true
     },
     {
       "id": "p2",
