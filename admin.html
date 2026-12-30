@@ -6,119 +6,176 @@
 <title>مدیریت کاتالوگ لباس</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Vazirmatn,Tahoma,sans-serif;background:#fafafa;color:#222;padding:16px;max-width:760px;margin:auto}
-h1{font-size:20px}.card{background:#fff;border:1px solid #eee;border-radius:16px;padding:14px;margin:14px 0}
-input,textarea{width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;font-family:inherit;margin:4px 0 10px}
-button{border:0;border-radius:10px;padding:10px 18px;font-family:inherit;cursor:pointer;background:#14532d;color:#fff}
-button.gray{background:#eee;color:#222}button.red{background:#fee;color:#b00}
-.row{display:flex;gap:10px;align-items:center}.row img{width:64px;height:74px;object-fit:cover;border-radius:10px}
-small{color:#666;line-height:2}label{font-size:13px;color:#555}
-#msg{white-space:pre-wrap;margin:10px 0;font-weight:700}
+*{box-sizing:border-box}body{margin:0;font-family:Vazirmatn,Tahoma,sans-serif;background:#fff;color:#222}
+h1{font-size:22px;margin:20px 16px 6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px;max-width:900px;margin:auto}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+.card{border:1px solid #eee;border-radius:16px;padding:10px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.imgwrap{position:relative;cursor:pointer;border-radius:12px;overflow:hidden;background:#f5f5f5}
+.imgwrap img{width:100%;aspect-ratio:6/7;object-fit:cover;display:block}
+.placeholder{width:100%;aspect-ratio:6/7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#888;border:2px dashed #ddd;border-radius:12px;font-size:15px}
+.placeholder .plus{font-size:34px;line-height:1}
+.soldmark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.soldmark span{transform:rotate(-18deg);background:rgba(185,28,28,.88);color:#fff;font-weight:800;font-size:26px;padding:6px 34px;border-radius:8px;letter-spacing:1px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+input{width:100%;padding:9px;border:1px solid #ddd;border-radius:10px;font-family:inherit;margin-top:8px;font-size:15px}
+button{width:100%;border:0;border-radius:10px;padding:10px;font-family:inherit;cursor:pointer;font-size:15px;margin-top:8px}
+.save{background:#14532d;color:#fff;font-weight:700}
+.soldbtn{background:#fee2e2;color:#b91c1c;font-weight:700}
+.soldbtn.on{background:#b91c1c;color:#fff}
+.del{background:none;color:#b00;font-size:13px;padding:4px}
+.newcard{border:2px dashed #bbb}
+.newtitle{font-weight:800;text-align:center;margin:4px 0 8px}
+.token{max-width:900px;margin:10px auto 0;padding:0 14px}
+.token details{border:1px solid #eee;border-radius:14px;padding:10px 14px;background:#fafafa}
+.token summary{cursor:pointer;font-weight:700}
+.token small{color:#666;line-height:2}
+.token .row{display:flex;gap:8px}.token .row button{width:auto;padding:9px 16px}
+#msg{max-width:900px;margin:8px auto;padding:0 16px;font-weight:700;white-space:pre-wrap}
+.empty{text-align:center;color:#888;padding:40px}
 </style>
 </head>
 <body>
-<h1>مدیریت کاتالوگ لباس</h1>
+<h1>لباس‌های جدید</h1>
 
-<div class="card">
-<b>۱) توکن گیت‌هاب</b>
+<div class="token">
+<details id="tokenBox">
+<summary>توکن گیت‌هاب (برای ذخیره کردن)</summary>
 <p><small>
-برای اینکه این صفحه بتونه لباس‌ها رو ذخیره کنه، یه توکن لازم داری؛ فقط روی همین گوشی/مرورگر ذخیره می‌شه و به هیچ‌کس داده نمی‌شه.<br>
-ساختنش: توی گیت‌هاب برو به Settings ← Developer settings ← Personal access tokens ← Fine-grained tokens ← Generate new token.
-توی Repository access گزینهٔ Only select repositories رو بزن و فقط ریپوی <b>clothes-catalog</b> رو انتخاب کن.
-توی Permissions بخش Repository permissions، گزینهٔ <b>Contents</b> رو روی <b>Read and write</b> بذار. بعد توکن رو کپی کن و اینجا بچسبون.
+توکن فقط روی همین گوشی/مرورگر ذخیره می‌شه. ساختنش: گیت‌هاب ← Settings ← Developer settings ← Personal access tokens ← Fine-grained tokens ← Generate new token.
+Repository access: فقط ریپوی <b>clothes-catalog</b>؛ Permissions ← Repository permissions ← <b>Contents</b> روی <b>Read and write</b>.
 </small></p>
 <input id="token" type="password" placeholder="توکن گیت‌هاب">
-<div class="row"><button onclick="saveToken()">ذخیرهٔ توکن و بارگذاری لباس‌ها</button>
-<button class="gray" onclick="localStorage.removeItem('gh_token');document.getElementById('token').value='';msg('توکن پاک شد.')">پاک کردن توکن</button></div>
+<div class="row"><button class="save" onclick="saveToken()">ذخیرهٔ توکن</button>
+<button onclick="localStorage.removeItem('gh_token');document.getElementById('token').value='';msg('توکن پاک شد.')">پاک کردن</button></div>
+</details>
 </div>
-
 <div id="msg"></div>
-<div id="list"></div>
-
-<div class="card">
-<b id="formTitle">۲) لباس جدید</b>
-<label>نام</label><input id="name">
-<label>قیمت (تومان)</label><input id="price" type="number" inputmode="numeric">
-<label>توضیح</label><textarea id="desc" rows="2"></textarea>
-<label>سایزها (با ویرگول جدا کن؛ مثلاً S, M, L)</label><input id="sizes">
-<label>عکس لباس</label><input id="photo" type="file" accept="image/*">
-<label>یا آدرس عکس (اگه عکس آپلود نمی‌کنی)</label><input id="imageUrl" placeholder="https://...">
-<div class="row"><button onclick="addOrEdit()">افزودن / ذخیرهٔ ویرایش</button>
-<button class="gray" onclick="resetForm()">فرم خالی</button></div>
-</div>
-
-<div class="card">
-<b>۳) انتشار</b>
-<p><small>بعد از هر تغییر، این دکمه رو بزن تا روی گیت‌هاب ذخیره بشه و بقیه ببینن. ممکنه چند دقیقه طول بکشه تا توی کاتالوگ دیده بشه.</small></p>
-<button onclick="publish()">ذخیره و انتشار روی گیت‌هاب</button>
-</div>
+<div class="grid" id="grid"><div class="empty">در حال بارگذاری…</div></div>
 
 <script>
 const OWNER='amirkhorasani08',REPO='clothes-catalog',BRANCH='main';
-let products=[],sha=null,editIndex=-1;
+let products=[],sha=null;
+let pending={},previews={}; // index -> File / preview url
+let newSold=false,newPreview='';
 const $=id=>document.getElementById(id);
 const msg=t=>$('msg').textContent=t;
 const token=()=>localStorage.getItem('gh_token')||'';
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 $('token').value=token();
+if(!token())$('tokenBox').open=true;
 function headers(){return{Authorization:'Bearer '+token(),Accept:'application/vnd.github+json'}}
 function b64encode(str){return btoa(String.fromCharCode(...new TextEncoder().encode(str)))}
 function b64decode(b){return new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g,'')),c=>c.charCodeAt(0)))}
 async function api(path,opt={}){const r=await fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+path,opt);
  if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,200));return r.json()}
 async function load(){
- if(!token()){msg('اول توکن رو وارد کن.');return}
- try{msg('در حال بارگذاری…');
-  const f=await api('products.json?ref='+BRANCH,{headers:headers()});
-  sha=f.sha;products=JSON.parse(b64decode(f.content)).products||[];
-  render();msg('لباس‌ها بارگذاری شدن: '+products.length+' تا');
- }catch(e){msg('خطا: '+e.message+'\nتوکن و دسترسی Contents رو چک کن.')}
+ try{
+  if(token()){
+   const f=await api('products.json?ref='+BRANCH,{headers:headers()});
+   sha=f.sha;products=JSON.parse(b64decode(f.content)).products||[];
+  }else{
+   const r=await fetch('products.json?v='+Date.now());products=(await r.json()).products||[];
+   msg('برای ذخیره کردن، اول توکن رو وارد کن.');
+  }
+  render();
+ }catch(e){msg('خطا در بارگذاری: '+e.message);render()}
 }
-function saveToken(){localStorage.setItem('gh_token',$('token').value.trim());load()}
+function saveToken(){localStorage.setItem('gh_token',$('token').value.trim());msg('توکن ذخیره شد.');load()}
+function cardHTML(p,i){
+ const isNew=i<0;
+ const img=isNew?newPreview:(previews[i]||p.image);
+ const sold=isNew?newSold:!!p.sold;
+ return `<div class="card${isNew?' newcard':''}">
+  ${isNew?'<div class="newtitle">افزودن محصول جدید</div>':''}
+  <div class="imgwrap" onclick="pick(${i})">
+   ${img?`<img src="${esc(img)}" alt="">`:`<div class="placeholder"><span class="plus">＋</span>افزودن تصویر</div>`}
+   ${sold?'<div class="soldmark"><span>فروخته شد</span></div>':''}
+  </div>
+  <input type="file" accept="image/*" id="file${i}" style="display:none" onchange="picked(${i},this)">
+  <input id="name${i}" placeholder="نام لباس" value="${isNew?'':esc(p.name)}">
+  <input id="price${i}" placeholder="قیمت (تومان)" inputmode="numeric" value="${isNew?'':(p.price||'')}">
+  <button class="save" onclick="save(${i})">ثبت</button>
+  <button class="soldbtn${sold?' on':''}" onclick="toggleSold(${i})">فروخته شد</button>
+  ${isNew?'':`<button class="del" onclick="del(${i})">حذف محصول</button>`}
+ </div>`;
+}
 function render(){
- $('list').innerHTML=products.map((p,i)=>`<div class="card row"><img src="${p.image}">
-  <div style="flex:1"><b>${p.name}</b><br><small>${Number(p.price).toLocaleString('fa-IR')} تومان</small></div>
-  <button class="gray" onclick="edit(${i})">ویرایش</button>
-  <button class="red" onclick="del(${i})">حذف</button></div>`).join('')||'<div class="card">لباسی نیست.</div>';
+ $('grid').innerHTML=cardHTML(null,-1)+products.map((p,i)=>cardHTML(p,i)).join('');
 }
-function edit(i){editIndex=i;const p=products[i];
- $('name').value=p.name;$('price').value=p.price;$('desc').value=p.description||'';
- $('sizes').value=(p.sizes||[]).join(', ');$('imageUrl').value=p.image.startsWith('http')?p.image:'';
- $('formTitle').textContent='ویرایش: '+p.name;window.scrollTo(0,document.body.scrollHeight)}
-function del(i){if(confirm('حذف بشه؟')){products.splice(i,1);render();msg('حذف شد؛ برای انتشار دکمهٔ ذخیره رو بزن.')}}
-function resetForm(){editIndex=-1;['name','price','desc','sizes','imageUrl'].forEach(id=>$(id).value='');$('photo').value='';$('formTitle').textContent='۲) لباس جدید'}
+function pick(i){$('file'+i).click()}
+function picked(i,input){
+ const f=input.files[0];if(!f)return;
+ pending[i]=f;
+ const url=URL.createObjectURL(f);
+ if(i<0)newPreview=url;else previews[i]=url;
+ keepInputs();render();
+}
+function keepInputs(){
+ // مقادیر تایپ‌شده قبل از رندر دوباره حفظ بشن
+ if($('name-1'))window._newName=$('name-1').value,window._newPrice=$('price-1').value;
+ products.forEach((p,i)=>{if($('name'+i)){p.name=$('name'+i).value;p.price=parsePrice($('price'+i).value)}});
+}
+const _render=render;
+render=function(){_render();
+ if(window._newName){$('name-1').value=window._newName;$('price-1').value=window._newPrice||''}};
+function parsePrice(v){
+ const en=String(v||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[^0-9]/g,'');
+ return Number(en||0);
+}
 async function uploadPhoto(file){
- const ext=(file.name.split('.').pop()||'jpg').toLowerCase();
+ const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
  const path='images/'+Date.now()+'.'+ext;
  const buf=new Uint8Array(await file.arrayBuffer());
- let bin='';buf.forEach(b=>bin+=String.fromCharCode(b));
+ let bin='';const CH=8192;
+ for(let j=0;j<buf.length;j+=CH)bin+=String.fromCharCode(...buf.subarray(j,j+CH));
  await api(path,{method:'PUT',headers:headers(),body:JSON.stringify({message:'upload '+path,content:btoa(bin),branch:BRANCH})});
  return path;
 }
-async function addOrEdit(){
- const name=$('name').value.trim();if(!name){msg('نام لباس رو بنویس.');return}
- try{
-  let image=$('imageUrl').value.trim();
-  if($('photo').files[0]){msg('در حال آپلود عکس…');image=await uploadPhoto($('photo').files[0])}
-  const p={id:editIndex>=0?products[editIndex].id:'p'+Date.now(),name,
-   price:Number($('price').value||0),image:image||(editIndex>=0?products[editIndex].image:''),
-   description:$('desc').value.trim(),
-   sizes:$('sizes').value.split(/[,،]/).map(s=>s.trim()).filter(Boolean)};
-  if(editIndex>=0)products[editIndex]=p;else products.push(p);
-  render();resetForm();msg('انجام شد؛ حالا «ذخیره و انتشار» رو بزن.');
- }catch(e){msg('خطا: '+e.message)}
-}
 async function publish(){
- if(!token()){msg('اول توکن رو وارد کن.');return}
- try{msg('در حال ذخیره…');
-  // تازه‌ترین sha رو بگیر تا تداخل پیش نیاد
-  try{const f=await api('products.json?ref='+BRANCH,{headers:headers()});sha=f.sha}catch(e){sha=null}
-  const body={message:'update products',content:b64encode(JSON.stringify({products},null,2)),branch:BRANCH};
-  if(sha)body.sha=sha;
-  const r=await api('products.json',{method:'PUT',headers:headers(),body:JSON.stringify(body)});
-  sha=r.content.sha;msg('منتشر شد ✅ چند دقیقه دیگه توی کاتالوگ دیده می‌شه.');
- }catch(e){msg('خطا در انتشار: '+e.message)}
+ try{const f=await api('products.json?ref='+BRANCH,{headers:headers()});sha=f.sha}catch(e){sha=null}
+ const body={message:'update products',content:b64encode(JSON.stringify({products},null,2)),branch:BRANCH};
+ if(sha)body.sha=sha;
+ const r=await api('products.json',{method:'PUT',headers:headers(),body:JSON.stringify(body)});
+ sha=r.content.sha;
 }
-if(token())load();
+function needToken(){if(!token()){msg('اول توکن گیت‌هاب رو وارد کن.');$('tokenBox').open=true;window.scrollTo(0,0);return true}return false}
+async function save(i){
+ if(needToken())return;
+ const name=$('name'+i).value.trim(),price=parsePrice($('price'+i).value);
+ if(i<0&&!pending[-1]){msg('اول روی «افزودن تصویر» بزن و عکس رو انتخاب کن.');return}
+ if(!name){msg('نام لباس رو بنویس.');return}
+ try{
+  msg('در حال ثبت…');
+  let image=i<0?'':products[i].image;
+  if(pending[i])image=await uploadPhoto(pending[i]);
+  if(i<0){
+   products.unshift({id:'p'+Date.now(),name,price,image,description:'',sizes:[],sold:newSold});
+  }else{
+   products[i]={...products[i],name,price,image};
+  }
+  await publish();
+  delete pending[i];delete previews[i];
+  if(i<0){newSold=false;newPreview='';window._newName='';window._newPrice=''}
+  render();msg('ثبت شد ✅ چند دقیقه دیگه توی فروشگاه دیده می‌شه.');
+ }catch(e){msg('خطا در ثبت: '+e.message)}
+}
+async function toggleSold(i){
+ keepInputs();
+ if(i<0){newSold=!newSold;render();return}
+ if(needToken())return;
+ products[i].sold=!products[i].sold;render();
+ try{msg('در حال ذخیره…');await publish();
+  msg(products[i].sold?'فروخته شد ✅ واترمارک روی عکس اومد.':'واترمارک فروخته شد برداشته شد ✅');
+ }catch(e){products[i].sold=!products[i].sold;render();msg('خطا: '+e.message)}
+}
+async function del(i){
+ if(needToken())return;
+ if(!confirm('این محصول حذف بشه؟'))return;
+ const removed=products.splice(i,1)[0];render();
+ try{await publish();msg('حذف شد ✅')}
+ catch(e){products.splice(i,0,removed);render();msg('خطا در حذف: '+e.message)}
+}
+load();
 </script>
 </body>
 </html>
