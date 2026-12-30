@@ -1,86 +1,85 @@
 {
   "products": [
     {
-      "id": "p1798625130959",
-      "name": "نلین",
-      "price": 5255,
-      "image": "images/1798625111437.jpg",
+      "id": "p1",
+      "name": "۱",
+      "price": 650000,
+      "image": "images/1.jpg",
       "description": "",
       "sizes": [],
-      "sold": true
+      "sold": false
     },
     {
-      "description": "تیشرت نخی ساده و راحت",
-      "id": "p1",
-      "image": "https://picsum.photos/seed/clothes1/600/700",
-      "name": "تیشرت سفید",
-      "price": 398000,
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL"
-      ]
-    },
-    {
-      "description": "شومیز سبک مناسب بهار و تابستان",
       "id": "p2",
-      "image": "https://picsum.photos/seed/clothes2/600/700",
-      "name": "شومیز کرم",
-      "price": 698000,
-      "sizes": [
-        "M",
-        "L",
-        "XL"
-      ]
+      "name": "۲",
+      "price": 650000,
+      "image": "images/2.jpg",
+      "description": "",
+      "sizes": [],
+      "sold": false
     },
     {
-      "description": "شلوار جین بگ، پارچهٔ باکیفیت",
       "id": "p3",
-      "image": "https://picsum.photos/seed/clothes3/600/700",
-      "name": "شلوار جین",
-      "price": 798000,
-      "sizes": [
-        "۳۸",
-        "۴۰",
-        "۴۲",
-        "۴۴"
-      ]
+      "name": "۳",
+      "price": 650000,
+      "image": "images/3.jpg",
+      "description": "",
+      "sizes": [],
+      "sold": false
     },
     {
-      "description": "مانتو کتان کوتاه و خنک",
       "id": "p4",
-      "image": "https://picsum.photos/seed/clothes4/600/700",
-      "name": "مانتو کوتاه",
-      "price": 1198000,
-      "sizes": [
-        "M",
-        "L"
-      ]
+      "name": "۴",
+      "price": 650000,
+      "image": "images/4.jpg",
+      "description": "",
+      "sizes": [],
+      "sold": false
     },
     {
-      "description": "هودی توکرکی گرم",
       "id": "p5",
-      "image": "https://picsum.photos/seed/clothes5/600/700",
-      "name": "هودی صورتی",
-      "price": 898000,
-      "sizes": [
-        "S",
-        "M",
-        "L"
-      ]
+      "name": "۵",
+      "price": 650000,
+      "image": "images/5.jpg",
+      "description": "",
+      "sizes": [],
+      "sold": false
     },
     {
-      "description": "بافت نرم یقه‌گرد",
       "id": "p6",
-      "image": "https://picsum.photos/seed/clothes6/600/700",
-      "name": "بافت سبز",
-      "price": 748000,
-      "sizes": [
-        "M",
-        "L",
-        "XL"
-      ]
+      "name": "۶",
+      "price": 650000,
+      "image": "images/6.jpg",
+      "description": "",
+      "sizes": [],
+      "sold": false
+    },
+    {
+      "id": "p7",
+      "name": "۷",
+      "price": 650000,
+      "image": "images/7.jpg",
+      "description": "",
+      "sizes": [],
+      "sold": false
+    },
+    {
+      "id": "p8",
+      "name": "۸",
+      "price": 650000,
+      "image": "images/8.jpg",
+      "description": "",
+      "sizes": [],
+      "sold": false
+    },
+    {
+      "id": "p9",
+      "name": "۹",
+      "price": 650000,
+      "image": "images/9.jpg",
+      "description": "",
+      "sizes": [],
+      "sold": false
     }
   ]
 }
