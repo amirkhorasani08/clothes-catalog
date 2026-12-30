@@ -19,6 +19,7 @@ h1{font-size:22px;margin:20px 16px 6px}
 .soldmark span{transform:rotate(-18deg);background:rgba(185,28,28,.88);color:#fff;font-weight:800;font-size:26px;padding:6px 34px;border-radius:8px;letter-spacing:1px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 input{width:100%;padding:9px;border:1px solid #ddd;border-radius:10px;font-family:inherit;margin-top:8px;font-size:15px}
 button{width:100%;border:0;border-radius:10px;padding:10px;font-family:inherit;cursor:pointer;font-size:15px;margin-top:8px}
+button:disabled{opacity:.55;cursor:wait}
 .save{background:#14532d;color:#fff;font-weight:700}
 .soldbtn{background:#fee2e2;color:#b91c1c;font-weight:700}
 .soldbtn.on{background:#b91c1c;color:#fff}
@@ -55,7 +56,7 @@ Repository access: فقط ریپوی <b>clothes-catalog</b>؛ Permissions ← Re
 <script>
 const OWNER='amirkhorasani08',REPO='clothes-catalog',BRANCH='main';
 let products=[],sha=null;
-let pending={},previews={}; // index -> File / preview url
+let pending={},previews={},uploaded={}; // index -> File / preview url / uploaded path (برای تلاش دوباره)
 let newSold=false,newPreview='';
 const $=id=>document.getElementById(id);
 const msg=t=>$('msg').textContent=t;
@@ -66,7 +67,13 @@ if(!token())$('tokenBox').open=true;
 function headers(){return{Authorization:'Bearer '+token(),Accept:'application/vnd.github+json'}}
 function b64encode(str){return btoa(String.fromCharCode(...new TextEncoder().encode(str)))}
 function b64decode(b){return new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g,'')),c=>c.charCodeAt(0)))}
-async function api(path,opt={}){const r=await fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+path,opt);
+async function fetchTimeout(url,opt={},ms=30000){
+ const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
+ try{return await fetch(url,{...opt,signal:c.signal})}
+ catch(e){if(e.name==='AbortError')throw new Error('اینترنت کند بود و درخواست بیش از ۳۰ ثانیه طول کشید. دوباره «ثبت» رو بزن.');throw e}
+ finally{clearTimeout(t)}
+}
+async function api(path,opt={}){const r=await fetchTimeout('https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+path,opt);
  if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,200));return r.json()}
 async function load(){
  try{
@@ -74,7 +81,7 @@ async function load(){
    const f=await api('products.json?ref='+BRANCH,{headers:headers()});
    sha=f.sha;products=JSON.parse(b64decode(f.content)).products||[];
   }else{
-   const r=await fetch('products.json?v='+Date.now());products=(await r.json()).products||[];
+   const r=await fetchTimeout('products.json?v='+Date.now());products=(await r.json()).products||[];
    msg('برای ذخیره کردن، اول توکن رو وارد کن.');
   }
   render();
@@ -94,7 +101,7 @@ function cardHTML(p,i){
   <input type="file" accept="image/*" id="file${i}" style="display:none" onchange="picked(${i},this)">
   <input id="name${i}" placeholder="نام لباس" value="${isNew?'':esc(p.name)}">
   <input id="price${i}" placeholder="قیمت (تومان)" inputmode="numeric" value="${isNew?'':(p.price||'')}">
-  <button class="save" onclick="save(${i})">ثبت</button>
+  <button class="save" id="saveBtn${i}" onclick="save(${i})">ثبت</button>
   <button class="soldbtn${sold?' on':''}" onclick="toggleSold(${i})">فروخته شد</button>
   ${isNew?'':`<button class="del" onclick="del(${i})">حذف محصول</button>`}
  </div>`;
@@ -105,7 +112,7 @@ function render(){
 function pick(i){$('file'+i).click()}
 function picked(i,input){
  const f=input.files[0];if(!f)return;
- pending[i]=f;
+ pending[i]=f;delete uploaded[i];
  const url=URL.createObjectURL(f);
  if(i<0)newPreview=url;else previews[i]=url;
  keepInputs();render();
@@ -122,11 +129,30 @@ function parsePrice(v){
  const en=String(v||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[^0-9]/g,'');
  return Number(en||0);
 }
-async function uploadPhoto(file){
- const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
- const path='images/'+Date.now()+'.'+ext;
- const buf=new Uint8Array(await file.arrayBuffer());
- let bin='';const CH=8192;
+async function compressImage(file){
+ // عکس گوشی بزرگه؛ قبل از آپلود کوچیکش می‌کنیم تا سریع بره
+ let bmp;
+ try{bmp=await createImageBitmap(file)}
+ catch(e){
+  bmp=await new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);
+   img.onload=()=>{URL.revokeObjectURL(u);res(img)};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('این عکس روی گوشی باز نشد؛ یه عکس دیگه انتخاب کن.'))};img.src=u});
+ }
+ const MAX=1000,scale=Math.min(1,MAX/Math.max(bmp.width,bmp.height));
+ const w=Math.max(1,Math.round(bmp.width*scale)),h=Math.max(1,Math.round(bmp.height*scale));
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+ cv.getContext('2d').drawImage(bmp,0,0,w,h);
+ if(bmp.close)bmp.close();
+ const blob=await new Promise(res=>cv.toBlob(res,'image/jpeg',0.82));
+ if(!blob)throw new Error('آماده‌سازی عکس نشد؛ یه عکس دیگه انتخاب کن.');
+ return blob;
+}
+async function uploadPhoto(file,status){
+ status('در حال آماده‌سازی عکس…');
+ const blob=await compressImage(file);
+ status('در حال آپلود عکس…');
+ const path='images/'+Date.now()+'.jpg';
+ const buf=new Uint8Array(await blob.arrayBuffer());
+ let bin='';const CH=32768;
  for(let j=0;j<buf.length;j+=CH)bin+=String.fromCharCode(...buf.subarray(j,j+CH));
  await api(path,{method:'PUT',headers:headers(),body:JSON.stringify({message:'upload '+path,content:btoa(bin),branch:BRANCH})});
  return path;
@@ -144,20 +170,30 @@ async function save(i){
  const name=$('name'+i).value.trim(),price=parsePrice($('price'+i).value);
  if(i<0&&!pending[-1]){msg('اول روی «افزودن تصویر» بزن و عکس رو انتخاب کن.');return}
  if(!name){msg('نام لباس رو بنویس.');return}
+ const btn=$('saveBtn'+i);
+ const status=t=>{msg(t);if(btn)btn.textContent=t};
+ if(btn)btn.disabled=true;
  try{
-  msg('در حال ثبت…');
+  status('در حال ثبت…');
   let image=i<0?'':products[i].image;
-  if(pending[i])image=await uploadPhoto(pending[i]);
+  if(pending[i]){
+   if(!uploaded[i])uploaded[i]=await uploadPhoto(pending[i],status);
+   image=uploaded[i];
+  }
+  status('در حال ذخیره…');
   if(i<0){
-   products.unshift({id:'p'+Date.now(),name,price,image,description:'',sizes:[],sold:newSold});
+   const dup=products.findIndex(x=>x.image===image);
+   if(dup>=0)products[dup]={...products[dup],name,price,sold:newSold};
+   else products.unshift({id:'p'+Date.now(),name,price,image,description:'',sizes:[],sold:newSold});
   }else{
    products[i]={...products[i],name,price,image};
   }
   await publish();
-  delete pending[i];delete previews[i];
+  delete pending[i];delete previews[i];delete uploaded[i];
   if(i<0){newSold=false;newPreview='';window._newName='';window._newPrice=''}
   render();msg('ثبت شد ✅ چند دقیقه دیگه توی فروشگاه دیده می‌شه.');
- }catch(e){msg('خطا در ثبت: '+e.message)}
+ }catch(e){msg('خطا در ثبت: '+e.message+'\nدوباره «ثبت» رو بزن.')}
+ finally{const b=$('saveBtn'+i);if(b){b.disabled=false;b.textContent='ثبت'}}
 }
 async function toggleSold(i){
  keepInputs();
