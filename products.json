@@ -21,7 +21,7 @@
       "image": "images/2.jpg",
       "description": "",
       "sizes": [],
-      "sold": false,
+      "sold": true,
       "images": [
         "images/2.jpg",
         "images/2-a.jpg",
