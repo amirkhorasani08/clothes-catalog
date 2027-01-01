@@ -275,7 +275,7 @@
       "name": "۲۲",
       "price": 850000,
       "image": "images/22.jpg",
-      "sold": false,
+      "sold": true,
       "images": [
         "images/22.jpg",
         "images/22-a.jpg",
