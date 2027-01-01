@@ -63,7 +63,7 @@
       "image": "images/5.jpg",
       "description": "",
       "sizes": [],
-      "sold": false,
+      "sold": true,
       "images": [
         "images/5.jpg",
         "images/5-a.jpg",
