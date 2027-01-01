@@ -105,7 +105,7 @@
       "image": "images/8.jpg",
       "description": "",
       "sizes": [],
-      "sold": false,
+      "sold": true,
       "images": [
         "images/8.jpg",
         "images/8-a.jpg",
