@@ -227,7 +227,7 @@
       "name": "۱۸",
       "price": 850000,
       "image": "images/18.jpg",
-      "sold": false,
+      "sold": true,
       "images": [
         "images/18.jpg",
         "images/18-a.jpg",
