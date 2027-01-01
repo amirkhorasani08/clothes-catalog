@@ -239,7 +239,7 @@
       "name": "۱۹",
       "price": 850000,
       "image": "images/19.jpg",
-      "sold": false,
+      "sold": true,
       "images": [
         "images/19.jpg",
         "images/19-a.jpg",
