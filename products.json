@@ -49,7 +49,7 @@
       "image": "images/4.jpg",
       "description": "",
       "sizes": [],
-      "sold": false,
+      "sold": true,
       "images": [
         "images/4.jpg",
         "images/4-a.jpg",
